@@ -216,9 +216,14 @@ def generate_lyrics(topic: str, mood: str, story: str, character: str) -> str:
         result = ""
 
     if not result:
+        finish_reason = choices[0].get("finish_reason", "не указан") if isinstance(choices[0], dict) else "не указан"
+        message_fields = ", ".join(sorted(message.keys())) if isinstance(message, dict) else "нет"
+        completion_tokens = data.get("usage", {}).get("completion_tokens", "не указано") if isinstance(data.get("usage"), dict) else "не указано"
         raise RuntimeError(
-            "Модель вернула пустой или неподдерживаемый формат ответа. "
-            "Попробуй ещё раз; если ошибка повторится, администратору нужно выбрать другую модель."
+            "Модель не вернула готовый текст. "
+            f"Диагностика: finish_reason={finish_reason}; поля ответа={message_fields}; "
+            f"completion_tokens={completion_tokens}. "
+            "Передайте эти данные администратору."
         )
     return result
 
