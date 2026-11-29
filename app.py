@@ -48,6 +48,19 @@ st.markdown(
     }
     .stTextInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] {
       background-color:#141522 !important; border-color:#34354a !important;
+      color:#ffffff !important;
+    }
+    /* Белые подписи полей и читаемый текст внутри формы */
+    div[data-testid="stWidgetLabel"] p,
+    div[data-testid="stWidgetLabel"] label,
+    .stTextInput label, .stTextArea label, .stSelectbox label {
+      color:#ffffff !important;
+    }
+    .stTextInput input::placeholder, .stTextArea textarea::placeholder {
+      color:#b9bac8 !important; opacity:1 !important;
+    }
+    .stSelectbox div[data-baseweb="select"] * {
+      color:#ffffff !important;
     }
     .stButton > button, .stFormSubmitButton > button, .stDownloadButton > button {
       border:0; border-radius:12px; min-height:3rem; font-weight:800;
