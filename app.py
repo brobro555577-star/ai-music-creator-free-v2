@@ -226,6 +226,59 @@ def generate_lyrics(topic: str, mood: str, story: str, character: str) -> str:
             f"completion_tokens={completion_tokens}. "
             "Передайте эти данные администратору."
         )
+    # Второй проход: отдельная редактура уже готового черновика.
+    # Если редакторский запрос не сработает, сохраняем исходный текст.
+    editor_system = (
+        "Ты — строгий редактор русскоязычных песен. Улучшай текст бережно: "
+        "сохраняй исходную историю, настроение, авторский замысел и удачные строки. "
+        "Исправляй только реальные проблемы: неестественные выражения, слабые или "
+        "натянутые рифмы, повторы, грамматику, сбитый ритм и неудобные для пения строки. "
+        "Не добавляй новые биографические факты и случайные образы. "
+        "Не делай текст пафоснее и не заменяй простые точные слова вычурными. "
+        "Сохраняй разметку частей песни. Верни только окончательную версию песни."
+    )
+    editor_user = (
+        "Отредактируй песню так, чтобы её было естественно произносить и петь. "
+        "Смысл и ясность важнее формальной рифмы. Проверь каждую строку, особенно "
+        "необычные словосочетания, ритм и припев. Не переписывай удачные места без причины.\n\n"
+        "ТЕКСТ ДЛЯ РЕДАКТУРЫ:\n" + result
+    )
+    try:
+        edit_response = requests.post(
+            API_URL,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://github.com/brobro555577-star/ai-music-creator-free-v2",
+                "X-Title": "AI MUSIC CREATOR Free — редактура",
+            },
+            json={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": editor_system},
+                    {"role": "user", "content": editor_user},
+                ],
+                "temperature": 0.35,
+                "max_tokens": 2400,
+                "reasoning_effort": "none",
+            },
+            timeout=90,
+        )
+        if edit_response.status_code < 400:
+            edit_data = edit_response.json()
+            edit_choices = edit_data.get("choices", [])
+            if isinstance(edit_choices, list) and edit_choices:
+                edit_message = edit_choices[0].get("message", {})
+                edit_content = edit_message.get("content") if isinstance(edit_message, dict) else None
+                if isinstance(edit_content, str) and edit_content.strip():
+                    edited = edit_content.strip()
+                    edit_finish = edit_choices[0].get("finish_reason")
+                    if edit_finish != "length":
+                        result = edited
+    except (requests.RequestException, ValueError, TypeError, KeyError):
+        # Не лишаем пользователя черновика, если второй проход временно недоступен.
+        pass
+
     return result
 
 
