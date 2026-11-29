@@ -172,7 +172,7 @@ def generate_lyrics(topic: str, mood: str, story: str, character: str) -> str:
             ],
             "temperature": 0.72,
             "max_tokens": 3600,
-            "reasoning": {"effort": "minimal"},
+            "reasoning_effort": "none",
         },
         timeout=90,
     )
