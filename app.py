@@ -185,13 +185,41 @@ def generate_lyrics(topic: str, mood: str, story: str, character: str) -> str:
     if response.status_code >= 400:
         raise RuntimeError(f"AI-сервис временно недоступен (ошибка {response.status_code}).")
 
-    data = response.json()
     try:
-        result = data["choices"][0]["message"]["content"].strip()
-    except (KeyError, IndexError, TypeError):
-        raise RuntimeError("AI-сервис вернул неожиданный ответ. Попробуй ещё раз.")
+        data = response.json()
+    except ValueError:
+        raise RuntimeError("AI-сервис вернул ответ в неожиданном формате. Попробуй ещё раз.")
+
+    choices = data.get("choices") if isinstance(data, dict) else None
+    if not isinstance(choices, list) or not choices:
+        api_message = data.get("error", {}) if isinstance(data, dict) else {}
+        if isinstance(api_message, dict):
+            api_message = api_message.get("message", "")
+        if api_message:
+            raise RuntimeError(f"AI-сервис не смог создать текст: {str(api_message)[:240]}")
+        raise RuntimeError("AI-сервис не вернул вариант песни. Попробуй ещё раз.")
+
+    message = choices[0].get("message", {}) if isinstance(choices[0], dict) else {}
+    content = message.get("content") if isinstance(message, dict) else None
+
+    if isinstance(content, str):
+        result = content.strip()
+    elif isinstance(content, list):
+        # Некоторые модели возвращают текст как список отдельных блоков.
+        text_parts = [
+            part.get("text", "")
+            for part in content
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        ]
+        result = "\\n".join(part.strip() for part in text_parts if part.strip()).strip()
+    else:
+        result = ""
+
     if not result:
-        raise RuntimeError("ИИ вернул пустой ответ. Попробуй немного изменить описание.")
+        raise RuntimeError(
+            "Модель вернула пустой или неподдерживаемый формат ответа. "
+            "Попробуй ещё раз; если ошибка повторится, администратору нужно выбрать другую модель."
+        )
     return result
 
 
